@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>ساقي لحجز أدوار السقي</title>
+<meta name="claude:search" content="تطبيق عربي لتنظيم أدوار السقي بين الفلاحين من حوض مشترك. يحجز الفلاح ساعات السقي، ويرى الوقت الفارغ وأوقات بديلة، ولوحة عمومية لساعات كل فلاح في الشهر، وصفحة للمشرف. Irrigation turn booking app, water scheduling, Arabic, teal basin design.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b5563">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;700&display=swap">
+<script>
+/* ضع هنا رابط Apps Script الذي ينتهي بـ exec ثم احفظ الملف. إذا بقي فارغا يعمل التطبيق كنسخة تجريبية. */
+window.SAQI_URL = "";
+</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1f24);--ink:light-dark(#10282d,#e8f3f3);--dim:light-dark(#4d666b,#9dbabd);--line:light-dark(#d3dfdf,#24444b);--card:light-dark(#eef5f4,#112d34);--deep:light-dark(#0b5563,#073741);--water:light-dark(#1493a5,#18889a);--free:light-dark(#d5f0ee,#0f424a);--clay:light-dark(#b8431b,#ff9468);--claybg:light-dark(#fbe6dc,#4a2416);--onclay:light-dark(#fff,#2a0f04)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Readex Pro","Segoe UI",Tahoma,sans-serif;overflow-x:clip;padding-bottom:88px}
+h1,h2,h3,p{margin:0}h2{font-size:21px;line-height:1.35}h3{font-size:17px}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+.w{max-width:760px;margin:auto;padding-inline:16px}
+.b{min-height:48px;border:0;border-radius:12px;padding:8px 18px;background:var(--clay);color:var(--onclay);font-weight:700}
+.b.g{background:var(--card);color:var(--ink)}.b.s{min-height:44px;padding:4px 14px;font-size:14px}.b.f{width:100%}.b:disabled{opacity:.5;cursor:default}
+a.b{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.dim{color:var(--dim);font-size:14px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+section{padding-block:18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* الرأس والحوض */
+header{background:var(--deep);color:#fff}
+header .top{padding-block:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header h1{font-size:19px;line-height:1.3}
+header .who{background:#ffffff26;color:#fff;border:0;border-radius:999px;min-height:44px;padding:0 16px;font-size:14px;max-width:50vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#demo{background:var(--claybg);font-size:14px;padding-block:8px}
+#basin{position:relative;height:186px;overflow:hidden}#basin svg{position:absolute;inset:0;width:100%;height:100%}
+#basin .t{position:absolute;inset:auto 0 16px;text-align:center;color:#fff;text-shadow:0 1px 6px #04323b}
+#basin b{display:block;font-size:34px;line-height:1.25}
+#lvl{transition:transform .7s ease-out}
+/* الأيام */
+.days{display:flex;gap:8px;overflow-x:auto;padding-block:14px;scrollbar-width:none}
+.days button{flex:0 0 66px;border:0;border-radius:14px;background:var(--card);padding:8px 6px;line-height:1.3;font-size:13px}
+.days b{display:block;font-size:20px}.days i{display:block;height:5px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.days i u{display:block;height:100%;background:var(--water)}
+.days [aria-pressed=true]{background:var(--deep);color:#fff}
+/* الجدول الزمني */
+.seg{display:grid;grid-template-columns:52px 1fr;gap:10px;margin-bottom:6px;width:100%;border:0;background:none;text-align:start;padding:0}
+.seg time{font-size:14px;font-weight:500;padding-top:8px;font-variant-numeric:tabular-nums}
+.seg>div{border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.free>div{background:var(--free)}.busy>div{background:var(--water);color:#fff;background:light-dark(#0d7382,#126575)}.mine>div{background:var(--clay);color:var(--onclay)}.shut>div,.past>div{background:var(--card);color:var(--dim)}
+.seg small{display:block;font-size:14px}.pill{font-size:13px;border-radius:99px;padding:2px 12px;background:var(--claybg);color:var(--ink)}
+.seg .go{font-weight:700;color:var(--clay)}
+/* اللوحة */
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kpi div{background:var(--card);border-radius:14px;padding:12px 8px;text-align:center;font-size:13px;line-height:1.4}.kpi b{display:block;font-size:24px}
+.bar{padding-block:10px;border-bottom:1px solid var(--line)}.bar .tr{display:flex;height:14px;border-radius:7px;background:var(--card);overflow:hidden;margin-top:6px}.tr i{background:var(--deep);background:light-dark(#0b5563,#3cc0d0)}.tr u{background:light-dark(#7cccd2,#1f6f7c)}
+.key i,.key u{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline:0 6px;vertical-align:-1px}.key i{background:light-dark(#0b5563,#3cc0d0)}.key u{background:light-dark(#7cccd2,#1f6f7c)}
+.item{padding-block:12px;border-bottom:1px solid var(--line)}
+.box{background:var(--card);border-radius:14px;padding:14px;margin-block:10px}.box.hot{background:var(--claybg)}
+/* الحقول والنافذة */
+label{display:block;font-size:14px;margin-top:12px}input,select{display:block;width:100%;min-height:48px;font-size:16px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px;margin-top:4px}
+input[type=checkbox]{display:inline-block;width:22px;min-height:22px;vertical-align:middle;margin:0 0 0 8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.err{color:var(--clay);font-weight:500;min-height:1.6em;margin-top:8px}
+dialog{border:0;color:var(--ink);background:var(--bg);width:min(100%,560px);max-width:none;max-height:90vh;margin:auto auto 0;border-radius:22px 22px 0 0;padding:20px 18px 26px;overflow:auto}dialog::backdrop{background:#02181dbb}
+@media(min-width:700px){dialog{margin:auto;border-radius:22px}}
+.x{width:44px;height:44px;border:0;border-radius:50%;background:var(--card);font-size:22px;line-height:1}
+.step{display:flex;align-items:center;gap:8px;margin-top:4px}.step output{flex:1;text-align:center;font-weight:700;font-size:20px}.step button{width:56px;height:48px;border:0;border-radius:12px;background:var(--card);font-size:24px}
+.alt{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;border:1.5px solid var(--water);border-radius:12px;background:none;padding:6px 14px;margin-top:8px;text-align:start}
+/* الشريط السفلي */
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);z-index:3}nav div{max-width:760px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{border:0;background:none;min-height:64px;font-size:13px;color:var(--dim);display:grid;place-items:center;align-content:center;gap:2px}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}nav [aria-current=page]{color:var(--clay);font-weight:700}
+#toast{position:fixed;inset:auto 16px 80px;max-width:500px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;text-align:center;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
+.tabs{display:flex;gap:8px;overflow-x:auto}.tabs button{flex:none;border:0;border-radius:99px;min-height:44px;padding:0 16px;background:var(--card);font-size:14px}.tabs [aria-pressed=true]{background:var(--deep);color:#fff}
+</style></head><body>
+<header><div class="w top"><h1 id="title">ساقي</h1><button class="who" id="who" data-act="account">تسجيل الدخول</button></div></header>
+<div id="demo" hidden><div class="w">نسخة تجريبية بأسماء وبيانات غير حقيقية. الفلاح: 0600000001 والرمز 1234. المشرف: 123456.</div></div>
+<main id="main"><p class="w" style="padding-block:60px;text-align:center">جار تحميل برنامج السقي…</p></main>
+<nav aria-label="الأقسام"><div>
+<button data-go="day"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z"/></svg>الحوض</button>
+<button data-go="board"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>لوحة الساعات</button>
+<button data-go="mine"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>أدواري</button>
+<button data-go="admin"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg>المشرف</button>
+</div></nav>
+<dialog id="dlg" aria-labelledby="dt"></dialog><div id="toast" role="status"></div>
+<script>
+/* ===== منطق الحجز (نفس الكود في الخادم وفي النسخة التجريبية) =====
+   الأوقات أعداد صحيحة: دقائق بالتوقيت المحلي. */
+var DAY = 1440;
+var DEFAULTS = {
+  name: 'حوض السقي', open: 6, close: 22, step: 30, maxH: 6, ahead: 14,
+  maxUp: 3, monthMax: 0, contestH: 12, approve: 0, notice: '', adminHash: ''
+};
+function monthOf(m) { var d = new Date(m * 60000); return d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+function dayOf(m) { return Math.floor(m / DAY) * DAY; }
+function clash(list, s, e) { return list.filter(function (b) { return b.status === 'ok' && b.start < e && b.end > s; }); }
+function minutesIn(list, fid, month, skip) {
+  return list.reduce(function (t, b) {
+    return t + (b.status === 'ok' && b.fid === fid && monthOf(b.start) === month && (skip || []).indexOf(b.id) < 0 ? b.end - b.start : 0);
+  }, 0);
+}
+/* هل المدة داخل ساعات عمل الحوض؟ (يسمح بعبور منتصف الليل إذا كان الحوض يعمل 24 ساعة) */
+function inWindow(cfg, s, e) {
+  if (cfg.open === 0 && cfg.close === 24) return true;
+  var d = dayOf(s);
+  return s >= d + cfg.open * 60 && e <= d + cfg.close * 60;
+}
+function toLatin(v) {
+  return String(v == null ? '' : v).replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 1632; })
+    .replace(/[۰-۹]/g, function (c) { return c.charCodeAt(0) - 1776; });
+}
+function cleanPhone(v) {
+  var p = toLatin(v).replace(/\D/g, '').replace(/^00/, '');
+  if (/^212\d{9}$/.test(p)) p = '0' + p.slice(3);
+  return /^0[5-7]\d{8}$/.test(p) ? p : '';
+}
+function cleanText(v, n) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[=+\-@\s]+/, '').slice(0, n);
+}
+
+/* db: {farmers, bookings, contests, cfg}
+   x: {now, hash(s), id(), save(table,row), saveCfg(), fails(key), fail(key)} */
+function saqi(db, q, x) {
+  var cfg = db.cfg, B = db.bookings, F = db.farmers, C = db.contests, now = x.now;
+  function no(code, msg, more) { var r = { ok: false, code: code, msg: msg }; for (var k in more || {}) r[k] = more[k]; throw r; }
+  function find(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+  function pinHash(id, pin) { return x.hash('pin|' + id + '|' + pin); }
+  function tokenOf(f) { return f.id + '.' + x.hash('token|' + f.id + '|' + f.pin); }
+  function adminToken() { return x.hash('admin-token|' + cfg.adminHash); }
+  function isAdmin() { return !!cfg.adminHash && q.adm === adminToken(); }
+  function needAdmin() { if (!isAdmin()) no('admin', 'هذه العملية خاصة بالمشرف. أدخل رمز المشرف من جديد.'); }
+  function session() {
+    var f = q.token ? find(F, String(q.token).split('.')[0]) : null;
+    return f && f.pin && tokenOf(f) === q.token ? f : null;
+  }
+  function me() {
+    var f = session();
+    if (!f) no('login', 'سجّل الدخول أولا.');
+    if (f.status === 'wait') no('wait', 'حسابك ينتظر موافقة المشرف.');
+    if (f.status !== 'ok') no('blocked', 'حسابك موقوف. اتصل بالمشرف.');
+    return f;
+  }
+  function getPin(v) { var p = toLatin(v).trim(); if (!/^\d{4}$/.test(p)) no('pin', 'الرمز السري يتكون من 4 أرقام.'); return p; }
+  function guard(key) { if (x.fails(key) >= 6) no('slow', 'محاولات كثيرة. انتظر 10 دقائق ثم أعد المحاولة.'); }
+  function names(list) { return list.map(function (b) { return { id: b.id, fid: b.fid, name: b.name, start: b.start, end: b.end }; }); }
+
+  function slot(admin) {
+    var s = Math.round(Number(q.start)), e = Math.round(Number(q.end));
+    if (!isFinite(s) || !isFinite(e) || e <= s) no('time', 'الوقت غير صحيح.');
+    if (s % cfg.step || e % cfg.step) no('time', 'اختر وقتا من القائمة.');
+    if (e - s > DAY) no('time', 'المدة أطول من يوم واحد.');
+    if (admin) { if (e < now - 40 * DAY || s > now + 366 * DAY) no('time', 'التاريخ بعيد جدا.'); return { s: s, e: e }; }
+    if (s < now - 70) no('past', 'هذا الوقت فات. اختر وقتا لاحقا.');
+    if (dayOf(s) > dayOf(now) + cfg.ahead * DAY) no('far', 'يمكن الحجز خلال ' + cfg.ahead + ' يوما القادمة فقط.');
+    if (e - s > cfg.maxH * 60) no('long', 'أقصى مدة للدور الواحد هي ' + cfg.maxH + ' ساعات.');
+    if (!inWindow(cfg, s, e)) no('window', 'هذا الوقت خارج ساعات عمل الحوض.');
+    return { s: s, e: e };
+  }
+  function limits(f, t) {
+    var up = B.filter(function (b) { return b.fid === f.id && b.status === 'ok' && b.end > now; }).length +
+      C.filter(function (c) { return c.fid === f.id && c.status === 'wait' && c.start > now; }).length;
+    if (cfg.maxUp && up >= cfg.maxUp) no('max', 'لديك ' + up + ' أدوار أو طلبات قادمة، وهو الحد الأقصى. انتظر حتى تنتهي أو ألغ واحدا.');
+    if (cfg.monthMax && minutesIn(B, f.id, monthOf(t.s)) + t.e - t.s > cfg.monthMax * 60) no('month', 'ستتجاوز الحصة الشهرية: ' + cfg.monthMax + ' ساعة لكل فلاح.');
+  }
+  function addBooking(fid, name, s, e, by) {
+    var b = { id: x.id(), fid: fid, name: name, start: s, end: e, status: 'ok', by: by, created: now };
+    B.push(b); x.save('bookings', b); return b;
+  }
+  function setB(b, status) { b.status = status; x.save('bookings', b); }
+  /* عندما يتحرر وقت: يعطى تلقائيا لصاحب طلب الأولوية الأقل استفادة */
+  function grantFreed() {
+    C.filter(function (c) { return c.status === 'wait' && c.start > now; })
+      .sort(function (a, b) { return minutesIn(B, a.fid, monthOf(a.start)) - minutesIn(B, b.fid, monthOf(b.start)) || a.created - b.created; })
+      .forEach(function (c) {
+        var f = find(F, c.fid);
+        if (f && f.status === 'ok' && !clash(B, c.start, c.end).length) { addBooking(c.fid, c.name, c.start, c.end, 'priority'); c.status = 'yes'; x.save('contests', c); }
+      });
+  }
+  function state() {
+    var from = now - 125 * DAY, adm = isAdmin(), mine = session();
+    var pub = {}; for (var k in DEFAULTS) if (k !== 'adminHash') pub[k] = cfg[k];
+    return {
+      ok: true, now: now, cfg: pub, hasAdmin: !!cfg.adminHash, admin: adm,
+      me: mine ? { id: mine.id, name: mine.name, status: mine.status } : null,
+      farmers: F.filter(function (f) { return adm || f.status === 'ok'; }).map(function (f) {
+        var o = { id: f.id, name: f.name, place: f.place, status: f.status };
+        if (adm) { o.phone = f.phone; o.area = f.area; }
+        return o;
+      }),
+      bookings: B.filter(function (b) { return b.end > from; }).map(function (b) { return { id: b.id, fid: b.fid, name: b.name, start: b.start, end: b.end, status: b.status, by: b.by }; }),
+      contests: C.filter(function (c) { return c.end > now - 7 * DAY; }).map(function (c) { return { id: c.id, fid: c.fid, name: c.name, start: c.start, end: c.end, status: c.status, created: c.created }; })
+    };
+  }
+  function newFarmer(name, phone, pin, place, area, status) {
+    var f = { id: x.id(), name: name, phone: phone, place: place, area: area, pin: '', status: status, created: now };
+    if (pin) f.pin = pinHash(f.id, pin);
+    F.push(f); x.save('farmers', f); return f;
+  }
+  function byPhone(p) { return F.filter(function (f) { return f.phone === p; })[0]; }
+
+  var A = {
+    state: function () { return {}; },
+    register: function () {
+      var name = cleanText(q.name, 40), phone = cleanPhone(q.phone), pin = getPin(q.pin);
+      if (name.length < 3) no('name', 'اكتب الاسم الكامل.');
+      if (!phone) no('phone', 'رقم الهاتف غير صحيح. مثال: 0612345678');
+      if (byPhone(phone)) no('exists', 'هذا الرقم مسجل من قبل. ادخل برمزك السري، أو اطلب رمزا جديدا من المشرف.');
+      if (x.fails('register') >= 40) no('slow', 'تسجيلات كثيرة الآن. أعد المحاولة بعد 10 دقائق.');
+      x.fail('register');
+      var f = newFarmer(name, phone, pin, cleanText(q.place, 40), cleanText(toLatin(q.area), 10), cfg.approve ? 'wait' : 'ok');
+      q.token = tokenOf(f); return { token: q.token };
+    },
+    login: function () {
+      var phone = cleanPhone(q.phone), pin = getPin(q.pin);
+      if (!phone) no('phone', 'رقم الهاتف غير صحيح. مثال: 0612345678');
+      guard('f' + phone);
+      var f = byPhone(phone);
+      if (!f || !f.pin || f.pin !== pinHash(f.id, pin)) { x.fail('f' + phone); no('bad', 'رقم الهاتف أو الرمز السري غير صحيح.'); }
+      q.token = tokenOf(f); return { token: q.token };
+    },
+    book: function () {
+      var f = me(), t = slot(), hit = clash(B, t.s, t.e);
+      if (hit.length) no('taken', 'هذا الوقت محجوز.', { hit: names(hit) });
+      limits(f, t); addBooking(f.id, f.name, t.s, t.e, 'farmer'); return {};
+    },
+    /* طلب الأولوية: مقبول فقط إذا كان الطالب أقل استفادة هذا الشهر من كل أصحاب الوقت */
+    contest: function () {
+      var f = me(), t = slot(), hit = clash(B, t.s, t.e);
+      if (!hit.length) { limits(f, t); addBooking(f.id, f.name, t.s, t.e, 'farmer'); return { booked: true }; }
+      if (hit.some(function (b) { return !b.fid; })) no('block', 'الحوض مغلق في هذا الوقت.');
+      if (hit.some(function (b) { return b.fid === f.id; })) no('own', 'لديك دور في هذا الوقت.');
+      if (Math.min.apply(null, hit.map(function (b) { return b.start; }).concat(t.s)) - now < cfg.contestH * 60) no('late', 'طلب الأولوية يكون قبل بداية الدور بـ ' + cfg.contestH + ' ساعة على الأقل.');
+      var m = monthOf(t.s), mine = minutesIn(B, f.id, m), ids = hit.map(function (b) { return b.id; });
+      hit.forEach(function (b) { if (mine >= minutesIn(B, b.fid, m, ids)) no('less', 'الأولوية تبقى لـ ' + b.name + ' لأنه لم يستفد أكثر منك هذا الشهر.'); });
+      if (C.some(function (c) { return c.fid === f.id && c.status === 'wait' && c.start < t.e && c.end > t.s; })) no('dup', 'طلبك مسجل وينتظر قرار المشرف.');
+      limits(f, t);
+      var c = { id: x.id(), fid: f.id, name: f.name, start: t.s, end: t.e, status: 'wait', created: now };
+      C.push(c); x.save('contests', c); return {};
+    },
+    cancel: function () {
+      var f = me(), b = find(B, q.id);
+      if (!b || b.fid !== f.id || b.status !== 'ok') no('none', 'لم نجد هذا الدور.');
+      if (b.start <= now) no('past', 'بدأ هذا الدور، لا يمكن إلغاؤه.');
+      setB(b, 'cancel'); grantFreed(); return {};
+    },
+    uncontest: function () {
+      var f = me(), c = find(C, q.id);
+      if (!c || c.fid !== f.id || c.status !== 'wait') no('none', 'لم نجد هذا الطلب.');
+      c.status = 'cancel'; x.save('contests', c); return {};
+    },
+    /* ===== المشرف ===== */
+    adminSetup: function () {
+      if (cfg.adminHash) no('exists', 'رمز المشرف محدد من قبل.');
+      var p = toLatin(q.code).trim(); if (p.length < 6) no('pin', 'رمز المشرف: 6 أرقام أو حروف على الأقل.');
+      cfg.adminHash = x.hash('admin|' + p); x.saveCfg(); q.adm = adminToken(); return { adm: q.adm };
+    },
+    adminLogin: function () {
+      guard('admin');
+      if (!cfg.adminHash || x.hash('admin|' + toLatin(q.code).trim()) !== cfg.adminHash) { x.fail('admin'); no('bad', 'رمز المشرف غير صحيح.'); }
+      q.adm = adminToken(); return { adm: q.adm };
+    },
+    adminCode: function () {
+      needAdmin(); var p = toLatin(q.code).trim(); if (p.length < 6) no('pin', 'رمز المشرف: 6 أرقام أو حروف على الأقل.');
+      cfg.adminHash = x.hash('admin|' + p); x.saveCfg(); q.adm = adminToken(); return { adm: q.adm };
+    },
+    decide: function () {
+      needAdmin(); var c = find(C, q.id);
+      if (!c || c.status !== 'wait') no('none', 'تم البت في هذا الطلب.');
+      if (!q.yes) { c.status = 'no'; x.save('contests', c); return {}; }
+      if (c.start <= now) no('past', 'فات وقت هذا الطلب.');
+      var hit = clash(B, c.start, c.end);
+      if (hit.some(function (b) { return !b.fid; })) no('block', 'الحوض مغلق في هذا الوقت.');
+      if (hit.some(function (b) { return b.start <= now; })) no('past', 'بدأ الدور الحالي، لا يمكن تحويله.');
+      hit.forEach(function (b) { setB(b, 'moved'); });
+      c.status = 'yes'; x.save('contests', c); addBooking(c.fid, c.name, c.start, c.end, 'priority');
+      grantFreed(); return {};
+    },
+    adminBook: function () {
+      needAdmin(); var t = slot(true), f = q.fid ? find(F, q.fid) : null;
+      if (q.fid && !f) no('none', 'لم نجد الفلاح.');
+      var hit = clash(B, t.s, t.e);
+      if (hit.length && !q.force) no('taken', 'هذا الوقت محجوز.', { hit: names(hit) });
+      hit.forEach(function (b) { setB(b, b.fid ? 'moved' : 'cancel'); });
+      addBooking(f ? f.id : '', f ? f.name : cleanText(q.label, 40) || 'صيانة الحوض', t.s, t.e, 'admin'); return {};
+    },
+    adminStatus: function () {
+      needAdmin(); var b = find(B, q.id);
+      if (!b || ['ok', 'cancel', 'absent'].indexOf(q.status) < 0) no('none', 'لم نجد هذا الدور.');
+      if (q.status === 'ok' && clash(B, b.start, b.end).some(function (o) { return o.id !== b.id; })) no('taken', 'أخذ فلاح آخر هذا الوقت.');
+      setB(b, q.status); if (q.status !== 'ok') grantFreed(); return {};
+    },
+    adminFarmer: function () {
+      needAdmin(); var name = cleanText(q.name, 40), phone = q.phone ? cleanPhone(q.phone) : '';
+      if (name.length < 3) no('name', 'اكتب الاسم الكامل.');
+      if (q.phone && !phone) no('phone', 'رقم الهاتف غير صحيح. مثال: 0612345678');
+      if (phone && byPhone(phone)) no('exists', 'هذا الرقم مسجل من قبل.');
+      newFarmer(name, phone, q.pin ? getPin(q.pin) : '', cleanText(q.place, 40), '', 'ok'); return {};
+    },
+    farmerStatus: function () {
+      needAdmin(); var f = find(F, q.id); if (!f || ['ok', 'off'].indexOf(q.status) < 0) no('none', 'لم نجد الفلاح.');
+      f.status = q.status; x.save('farmers', f); return {};
+    },
+    farmerPin: function () {
+      needAdmin(); var f = find(F, q.id); if (!f) no('none', 'لم نجد الفلاح.');
+      f.pin = pinHash(f.id, getPin(q.pin)); x.save('farmers', f); return {};
+    },
+    saveCfg: function () {
+      needAdmin(); var n = q.cfg || {};
+      function int(k, a, b) { var v = Math.round(Number(toLatin(n[k]))); if (!isFinite(v) || v < a || v > b) no('cfg', 'قيمة غير صحيحة في الإعدادات (من ' + a + ' إلى ' + b + ').'); return v; }
+      var o = { open: int('open', 0, 23), close: int('close', 1, 24), step: Number(n.step) === 60 ? 60 : 30, maxH: int('maxH', 1, 24), ahead: int('ahead', 1, 60), maxUp: int('maxUp', 0, 50), monthMax: int('monthMax', 0, 744), contestH: int('contestH', 0, 168), approve: n.approve ? 1 : 0, name: cleanText(n.name, 40) || DEFAULTS.name, notice: cleanText(n.notice, 200) };
+      if (o.close <= o.open) no('cfg', 'ساعة الإغلاق يجب أن تكون بعد ساعة الفتح.');
+      for (var k in o) cfg[k] = o[k]; x.saveCfg(); return {};
+    }
+  };
+  try {
+    if (!Object.prototype.hasOwnProperty.call(A, q.a)) no('what', 'طلب غير معروف.');
+    var extra = A[q.a](), out = state();
+    for (var k in extra) out[k] = extra[k];
+    return out;
+  } catch (r) {
+    if (r && r.ok === false) { r.state = state(); return r; }
+    throw r;
+  }
+}
+
+</script>
+<script>
+{
+/* ---------- أدوات ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],MON=['يناير','فبراير','مارس','أبريل','ماي','يونيو','يوليوز','غشت','شتنبر','أكتوبر','نونبر','دجنبر'];
+const D=m=>new Date(m*60000),p2=n=>String(n).padStart(2,'0');
+const nowM=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes())/60000};
+const hm=m=>p2(D(m).getUTCHours())+':'+p2(D(m).getUTCMinutes());
+const endHm=(m,s)=>m===dayOf(s)+DAY?'24:00':hm(m);
+const range=(s,e)=>'من '+hm(s)+' إلى '+endHm(e,s);
+const dayName=m=>{const k=(dayOf(m)-dayOf(nowM()))/DAY;return k===0?'اليوم':k===1?'غدا':DAYS[D(m).getUTCDay()]+' '+D(m).getUTCDate()+' '+MON[D(m).getUTCMonth()]};
+const monthName=k=>MON[k%12]+' '+Math.floor(k/12);
+function hrs(min){const h=Math.floor(min/60),r=min%60;if(!min)return'0 ساعة';if(!h)return r===30?'نصف ساعة':r+' دقيقة';
+  return(h===1?'ساعة':h===2?'ساعتان':h<=10?h+' ساعات':h+' ساعة')+(r===30?' ونصف':r?' و'+r+' د':'')}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3800)}
+
+/* ---------- الاتصال بالخادم ---------- */
+const URL_=String(window.SAQI_URL||'').trim(),GAS=typeof google!=='undefined'&&google.script&&google.script.run,DEMO=!URL_&&!GAS;
+let token=store.get('saqi-token'),adm=store.get('saqi-adm'),S=null,last='';
+const demo=DEMO&&makeDemo();
+async function send(q){
+  if(DEMO)return demo(q);
+  if(URL_){const c=new AbortController(),t=setTimeout(()=>c.abort(),40000);
+    try{const r=await fetch(URL_,{method:'POST',body:JSON.stringify(q),signal:c.signal});return await r.json()}finally{clearTimeout(t)}}
+  return JSON.parse(await new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no).api(JSON.stringify(q))));
+}
+async function call(a,data={}){
+  let r;try{r=await send({...data,a,token,adm})}catch{r={ok:false,code:'net',msg:'لا يوجد اتصال بالإنترنت. أعد المحاولة.'}}
+  if(r.token){token=r.token;store.set('saqi-token',token)}
+  if(r.adm){adm=r.adm;store.set('saqi-adm',adm)}
+  const st=r.ok?r:r.state;
+  if(st){S=st;if(token&&!S.me){token=null;store.set('saqi-token',null)}if(adm&&!S.admin){adm=null;store.set('saqi-adm',null)}
+    store.set('saqi-last',DEMO?null:JSON.stringify({...st,admin:false,farmers:st.farmers.map(f=>({id:f.id,name:f.name,place:f.place,status:f.status}))}))}
+  return r;
+}
+/* نسخة تجريبية داخل المتصفح */
+function makeDemo(){
+  const today=dayOf(nowM()),h=s=>{let a=5381;for(const c of s)a=(a*33^c.charCodeAt(0))>>>0;return a.toString(36)};
+  let n=0;const id=()=>'d'+(++n)+Math.random().toString(36).slice(2,6),f=[];let db;
+  try{const o=JSON.parse(store.get('saqi-demo'));if(o&&o.day===today)db=o.db}catch{}
+  if(!db){
+    db={cfg:{...DEFAULTS,adminHash:h('admin|123456'),notice:'المرجو إغلاق الساقية عند نهاية الدور.'},farmers:[],bookings:[],contests:[]};
+    [['يوسف العلوي','دوار الزيتون'],['عبد السلام بناني','دوار العين'],['فاطمة الزروالي','دوار الزيتون'],['إدريس الحياني','الحقل الكبير'],['خديجة التازي','دوار العين'],['محمد الصنهاجي','دوار الواد'],['أحمد البقالي','دوار الواد']]
+      .forEach(([name,place],i)=>{const k='f'+(i+1);db.farmers.push({id:k,name,place,area:'',phone:'060000000'+(i+1),status:'ok',created:today,pin:h('pin|'+k+'|1234')})});
+    const add=(d,i,s,l)=>{const F=db.farmers[i];db.bookings.push({id:id(),fid:F.id,name:F.name,start:today+d*DAY+s*60,end:today+d*DAY+(s+l)*60,status:'ok',by:'farmer',created:today-DAY})};
+    const who=[1,3,5,1,2,6,3,1,4,5,3,1,6,5];
+    for(let d=-55;d<0;d++){add(d,who[(d+56)%14],7,2+(d&1&&1));if(d%2)add(d,who[(d+61)%14],11,2.5);if(d%5===0)add(d,0,16,2)}
+    add(0,5,7,3);add(0,1,10,2.5);add(0,3,14,3);add(0,2,18,2);add(1,1,8,4);add(1,4,14,2);add(2,3,6,5);add(2,0,15,2);add(3,5,9,3);add(4,1,7,6);
+    db.bookings.push({id:id(),fid:'',name:'تنظيف الحوض',start:today+5*DAY+360,end:today+5*DAY+720,status:'ok',by:'admin',created:today});
+    db.contests.push({id:id(),fid:'f5',name:db.farmers[4].name,start:today+4*DAY+420,end:today+4*DAY+600,status:'wait',created:today});
+  }
+  const bad={};
+  return async q=>{const r=saqi(db,JSON.parse(JSON.stringify(q)),{now:nowM(),hash:h,id,save(){},saveCfg(){},fails:k=>bad[k]||0,fail:k=>{bad[k]=(bad[k]||0)+1}});
+    store.set('saqi-demo',JSON.stringify({day:today,db}));return JSON.parse(JSON.stringify(r))};
+}
+
+/* ---------- الوقت الفارغ ---------- */
+const span=d=>[d+S.cfg.open*60,d+S.cfg.close*60];
+const soon=()=>Math.ceil(nowM()/S.cfg.step)*S.cfg.step;
+function gaps(d,from){let[a,z]=span(d);if(from>a)a=from;const g=[];
+  for(const b of clash(S.bookings,a,z).sort((x,y)=>x.start-y.start)){if(b.start>a)g.push([a,b.start]);a=Math.max(a,b.end)}
+  if(z>a)g.push([a,z]);return g}
+const freeMin=d=>gaps(d,soon()).reduce((t,[a,b])=>t+b-a,0);
+/* أقرب أوقات فارغة لنفس المدة: نفس اليوم أولا ثم الأيام التالية */
+function alternatives(s,len){
+  const d0=dayOf(s),want=s-d0,t=dayOf(nowM()),out=[],near=(d,k)=>{const c=[];
+    for(let m=Math.max(span(d)[0],soon());m<span(d)[1];m+=S.cfg.step)if(inWindow(S.cfg,m,m+len)&&!clash(S.bookings,m,m+len).length)c.push(m);
+    const r=[];c.sort((a,b)=>Math.abs(a-d-want)-Math.abs(b-d-want)).forEach(m=>{if(r.length<k&&r.every(o=>Math.abs(o-m)>=len))r.push(m)});return r.sort((a,b)=>a-b)};
+  out.push(...near(d0,2));
+  for(let i=1;i<=S.cfg.ahead&&out.length<5;i++)for(const d of[d0+i*DAY,d0-i*DAY])if(d>=t&&d<=t+S.cfg.ahead*DAY&&out.length<5)out.push(...near(d,1));
+  const k=out.filter(m=>dayOf(m)===d0);return[...k,...out.filter(m=>dayOf(m)!==d0).sort((a,b)=>a-b)];
+}
+
+/* ---------- الشاشات ---------- */
+const views=['day','board','mine','admin'];
+let view=views.includes(location.hash.slice(1))?location.hash.slice(1):'day',day=null,month=null,who='',tab='req';
+function render(){
+  if(!S)return;const t=dayOf(nowM());
+  if(day==null||day<t)day=t;if(month==null)month=monthOf(t);
+  $('#title').textContent=S.cfg.name;$('#who').textContent=S.me?S.me.name:'تسجيل الدخول';$('#demo').hidden=!DEMO;
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.go===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  const sc=$('.days')?.scrollLeft;$('#main').innerHTML={day:vDay,board:vBoard,mine:vMine,admin:vAdmin}[view]();if(sc!=null&&$('.days'))$('.days').scrollLeft=sc;
+}
+function basin(d){
+  const free=freeMin(d),r=Math.min(1,free/((S.cfg.close-S.cfg.open)*60)),y=52+(1-r)*74;
+  const reed=(x,h,k)=>`<path d="M${x} 46q${k*4}-${h/2} ${k*2}-${h}M${x} 40q${k*10}-6 ${k*13}-${h*.6}M${x} 42q${-k*9}-4 ${-k*12}-${h*.5}" stroke="#8fc35a" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  return`<div id="basin" style="background:var(--deep)"><svg viewBox="0 0 400 186" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fb7c4"/><stop offset="1" stop-color="#0c6f80"/></linearGradient><clipPath id="cp"><path d="M40 46h320l-26 130H66z"/></clipPath></defs>
+<path d="M-600 46H1000V190H-600z" fill="#a4532c"/><path d="M-600 46H1000v9H-600z" fill="#c9743f"/><path d="M26 40h348l-30 146H56z" fill="#d9c3a2"/><path d="M40 46h320l-26 130H66z" fill="#083f4a"/><path d="M360 46l-26 130h-9l24-130z" fill="#04303a"/>
+<g clip-path="url(#cp)"><g id="lvl" style="transform:translateY(${y}px)"><path d="M0 4q25-8 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0V190H0z" fill="url(#wg)"/><path d="M0 4q25-8 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0" stroke="#a5ecee" stroke-width="2.500" fill="none"/></g></g>
+${reed(8,30,1)}${reed(-30,24,-1)}${reed(392,28,-1)}${reed(428,34,1)}${reed(-90,28,1)}${reed(486,26,-1)}</svg>
+<div class="t"><b>${free?hrs(free):'لا وقت فارغ'}</b>${free?'فارغة للسقي ':''}${esc(dayName(d))}</div></div>`;
+}
+function vDay(){
+  const t=dayOf(nowM()),full=(S.cfg.close-S.cfg.open)*60,now=nowM(),[a,z]=span(day);
+  const chips=Array.from({length:S.cfg.ahead+1},(_,i)=>t+i*DAY).map(d=>`<button data-act="day" data-d="${d}" aria-pressed="${d===day}" aria-label="${esc(dayName(d))}">${d===t?'اليوم':DAYS[D(d).getUTCDay()]}<b>${D(d).getUTCDate()}</b><i><u style="width:${100*freeMin(d)/full}%"></u></i></button>`).join('');
+  const segs=[...gaps(day,0).map(([s,e])=>({s,e})),...clash(S.bookings,a,z).map(b=>({s:Math.max(b.start,a),e:Math.min(b.end,z),b}))].sort((x,y)=>x.s-y.s);
+  const rows=segs.map(({s,e,b})=>{
+    const h=`min-height:${Math.min(130,52+(e-s)/60*9)}px`;
+    if(!b){if(e<=soon())return'';s=Math.max(s,soon());
+      return`<button class="seg free" data-act="book" data-s="${s}"><time>${hm(s)}</time><div style="${h}"><span><b>فارغ</b><small>${hrs(e-s)}، حتى ${endHm(e,s)}</small></span><span class="go">احجز</span></div></button>`}
+    const q=S.contests.filter(c=>c.status==='wait'&&c.start>now&&c.start<b.end&&c.end>b.start),k=!b.fid?'shut':S.me&&b.fid===S.me.id?'mine':b.end<=now?'past':'busy';
+    return`<button class="seg ${k}" data-act="turn" data-id="${esc(b.id)}"><time>${hm(s)}</time><div style="${h}"><span><b>${esc(b.name)}</b><small>${hrs(b.end-b.start)}، حتى ${endHm(e,s)}</small></span>${b.start<=now&&b.end>now?'<span class="pill">يسقي الآن</span>':b.end<=now?'<small>انتهى</small>':q.length?`<span class="pill">طلب أولوية: ${esc(q[0].name)}</span>`:''}</div></button>`}).join('');
+  return basin(day)+`<div class="w"><div class="days">${chips}</div>${S.cfg.notice?`<p class="box dim">${esc(S.cfg.notice)}</p>`:''}
+<div class="row sp" style="margin-bottom:12px"><h2>برنامج ${esc(dayName(day))}</h2><button class="b" data-act="book">احجز دوري</button></div>
+${rows||'<p class="box">انتهى وقت السقي لهذا اليوم. اختر يوما آخر.</p>'}
+<div class="row" style="margin-top:14px"><button class="b g s" data-act="copy">نسخ البرنامج</button><a class="b g s" target="_blank" rel="noopener" href="${esc('https:/'+'/wa.me/?text='+encodeURIComponent(plan()))}">إرسال عبر واتساب</a></div></div>`;
+}
+function plan(){const[a,z]=span(day);return S.cfg.name+' - '+dayName(day)+' '+D(day).getUTCDate()+' '+MON[D(day).getUTCMonth()]+'\n'+
+  (clash(S.bookings,a,z).sort((x,y)=>x.start-y.start).map(b=>'• '+range(b.start,b.end)+': '+b.name).join('\n')||'لا توجد أدوار محجوزة')+'\nالوقت الفارغ: '+hrs(freeMin(day))}
+function stats(m){
+  const now=nowM(),r={};S.farmers.filter(f=>f.status==='ok').forEach(f=>r[f.id]={id:f.id,name:f.name,place:f.place,done:0,next:0,n:0,last:0});
+  S.bookings.forEach(b=>{if(b.status!=='ok'||!b.fid||monthOf(b.start)!==m)return;const o=r[b.fid]??={id:b.fid,name:b.name,place:'',done:0,next:0,n:0,last:0};
+    const d=Math.max(0,Math.min(b.end,now)-b.start);o.done+=d;o.next+=b.end-b.start-d;o.n++;if(b.start<=now)o.last=Math.max(o.last,b.start)});
+  return Object.values(r).sort((x,y)=>x.done+x.next-y.done-y.next||x.last-y.last||x.name.localeCompare(y.name,'ar'));
+}
+const LBL={ok:'',cancel:'ملغى',moved:'حُوّل لصاحب الأولوية',absent:'لم يحضر'};
+function vBoard(){
+  const L=stats(month),max=Math.max(60,...L.map(o=>o.done+o.next)),sum=k=>L.reduce((t,o)=>t+o[k],0),cur=monthOf(nowM()),now=nowM();
+  const log=S.bookings.filter(b=>b.fid&&monthOf(b.start)===month&&b.status!=='cancel'&&(!who||b.fid===who)).sort((a,b)=>b.start-a.start);
+  return`<div class="w"><section><div class="row sp"><button class="b g s" data-act="mon" data-k="-1" ${month<=cur-3?'disabled':''}>السابق</button><h2>${monthName(month)}</h2><button class="b g s" data-act="mon" data-k="1" ${month>=cur+1?'disabled':''}>التالي</button></div></section>
+<div class="kpi"><div><b>${+(sum('done')/60).toFixed(1)}</b>ساعة سقي تمت</div><div><b>${+(sum('next')/60).toFixed(1)}</b>ساعة محجوزة قادمة</div><div><b>${sum('n')}</b>عدد الأدوار</div></div>
+<section><h2>ساعات كل فلاح</h2><p class="dim">الترتيب من الأقل استفادة. عند طلب نفس الوقت، الأولوية للأعلى في القائمة.</p><p class="dim key row" style="margin-top:6px"><span><i></i>تمت</span><span><u></u>قادمة</span></p>
+${L.map(o=>`<div class="bar"><div class="row sp"><span><b>${esc(o.name)}</b> <span class="dim">${esc(o.place)}</span></span><b>${hrs(o.done+o.next)}</b></div><div class="tr"><i style="width:${100*o.done/max}%"></i><u style="width:${100*o.next/max}%"></u></div><p class="dim">${o.n?'عدد الأدوار: '+o.n+(o.last?'، آخرها '+esc(dayName(o.last)):''):'لم يستفد بعد هذا الشهر'}</p></div>`).join('')||'<p class="box">لا يوجد فلاحون مسجلون بعد.</p>'}</section>
+<section><h2>سجل الأدوار</h2><label for="whoSel">الفلاح</label><select id="whoSel"><option value="">الجميع</option>${L.map(o=>`<option value="${esc(o.id)}" ${o.id===who?'selected':''}>${esc(o.name)}</option>`).join('')}</select>
+${log.slice(0,80).map(b=>`<div class="item row sp"><span><b>${esc(b.name)}</b><br><span class="dim">${esc(dayName(b.start))}، ${range(b.start,b.end)}</span></span><span>${b.status==='ok'?hrs(b.end-b.start)+(b.start<=now&&b.end>now?' <span class="pill">الآن</span>':''):`<span class="pill">${LBL[b.status]}</span>`}</span></div>`).join('')||'<p class="box">لا توجد أدوار في هذا الشهر.</p>'}
+${log.length>80?`<p class="dim">تظهر آخر 80 دورا من ${log.length}. اختر فلاحا لتصغير القائمة.</p>`:''}</section></div>`;
+}
+function vMine(){
+  if(!S.me)return`<div class="w"><section><h2>أدواري</h2><p style="margin-block:10px 16px">سجّل الدخول لترى أدوارك وتلغيها أو تحجز دورا جديدا.</p><button class="b f" data-act="account">الدخول أو التسجيل</button></section></div>`;
+  const now=nowM(),B=S.bookings.filter(b=>b.fid===S.me.id),up=B.filter(b=>b.status==='ok'&&b.end>now).sort((a,b)=>a.start-b.start),mv=B.filter(b=>b.status==='moved'&&b.start>now),C=S.contests.filter(c=>c.fid===S.me.id&&c.start>now&&(c.status==='wait'||c.status==='no')),o=stats(monthOf(now)).find(x=>x.id===S.me.id);
+  return`<div class="w"><section><h2>${esc(S.me.name)}</h2><p class="dim">${S.me.status==='wait'?'حسابك ينتظر موافقة المشرف قبل أول حجز.':'استفدت وحجزت هذا الشهر: '+hrs(o?o.done+o.next:0)}</p></section>
+${mv.map(b=>`<div class="box hot"><b>حُوّل دورك ${esc(dayName(b.start))} ${range(b.start,b.end)}</b><p>أُعطي هذا الوقت لفلاح أقل استفادة أو للصيانة. اختر وقتا بديلا.</p><button class="b s" style="margin-top:8px" data-act="book" data-s="${b.start}" data-l="${b.end-b.start}">أوقات بديلة</button></div>`).join('')}
+<h2>الأدوار القادمة</h2>${up.map(b=>`<div class="item row sp"><span><b>${esc(dayName(b.start))}</b><br>${range(b.start,b.end)} <span class="dim">(${hrs(b.end-b.start)})</span></span>${b.start>now?`<button class="b g s" data-act="cancel" data-id="${esc(b.id)}">إلغاء الدور</button>`:'<span class="pill">الآن</span>'}</div>`).join('')||'<p class="box">ليس لديك دور قادم.</p>'}
+${C.length?'<h2 style="margin-top:20px">طلبات الأولوية</h2>'+C.map(c=>`<div class="item row sp"><span><b>${esc(dayName(c.start))}</b> ${range(c.start,c.end)}<br><span class="dim">${c.status==='wait'?'ينتظر قرار المشرف':'رفضه المشرف'}</span></span>${c.status==='wait'?`<button class="b g s" data-act="uncontest" data-id="${esc(c.id)}">سحب الطلب</button>`:''}</div>`).join(''):''}
+<section class="row"><button class="b" data-act="book">احجز دورا</button><button class="b g" data-act="logout">خروج</button></section></div>`;
+}
+function vAdmin(){
+  if(!S.admin)return`<div class="w"><section><h2>${S.hasAdmin?'دخول المشرف':'إنشاء رمز المشرف'}</h2><p class="dim">${S.hasAdmin?'المشرف وحده يبت في الطلبات ويغير الإعدادات. باقي المعلومات مفتوحة للجميع.':'أول مرة: اختر رمزا من 6 أرقام أو حروف على الأقل، واحتفظ به.'}</p>
+<form data-form="${S.hasAdmin?'adminLogin':'adminSetup'}"><label for="acode">رمز المشرف</label><input id="acode" name="code" type="password" autocomplete="off" required><p class="err"></p><button class="b f">دخول</button></form></section></div>`;
+  const now=nowM(),W=S.contests.filter(c=>c.status==='wait'&&c.start>now).sort((a,b)=>a.start-b.start),wait=S.farmers.filter(f=>f.status==='wait'),c=S.cfg;
+  const T={req:`الطلبات${W.length+wait.length?' ('+(W.length+wait.length)+')':''}`,turns:'الأدوار',far:'الفلاحون',set:'الإعدادات'};
+  const phone=id=>{const f=S.farmers.find(f=>f.id===id);return f&&f.phone?`<a href="tel:${esc(f.phone)}" dir="ltr" style="color:inherit">${esc(f.phone)}</a>`:'بدون هاتف'};
+  const body={
+  req:()=>W.map(q=>{const hit=clash(S.bookings,q.start,q.end),m=monthOf(q.start),ids=hit.map(b=>b.id),mine=minutesIn(S.bookings,q.fid,m),win=hit.every(b=>b.fid&&mine<minutesIn(S.bookings,b.fid,m,ids));
+    return`<div class="box hot"><h3>${esc(dayName(q.start))}، ${range(q.start,q.end)}</h3><p style="margin-top:6px">طلب الأولوية من <b>${esc(q.name)}</b>. مجموع هذا الشهر: <b>${hrs(mine)}</b> (${phone(q.fid)})</p>
+${hit.map(b=>`<p>الدور الآن لـ <b>${esc(b.name)}</b>، ${range(b.start,b.end)}. المجموع بدون هذا الدور: <b>${hrs(minutesIn(S.bookings,b.fid,m,ids))}</b> (${phone(b.fid)})</p>`).join('')}
+<p style="margin-block:8px"><b>${win?'حسب القاعدة: الأولوية لـ '+esc(q.name):'حسب القاعدة: يبقى الدور لصاحبه'}</b></p><div class="row"><button class="b s" data-act="yes" data-id="${esc(q.id)}">تحويل الدور إلى ${esc(q.name)}</button><button class="b g s" data-act="nope" data-id="${esc(q.id)}">رفض الطلب</button></div></div>`}).join('')+
+    wait.map(f=>`<div class="box"><b>${esc(f.name)}</b> ${esc(f.place)} (${phone(f.id)})<p class="dim">تسجيل جديد ينتظر الموافقة</p><button class="b s" data-act="fon" data-id="${esc(f.id)}">قبول</button> <button class="b g s" data-act="foff" data-id="${esc(f.id)}">رفض</button></div>`).join('')||'<p class="box">لا توجد طلبات تنتظر القرار.</p>',
+  turns:()=>`<div class="row" style="margin-block:12px"><button class="b s" data-act="abook">حجز لفلاح</button><button class="b g s" data-act="ablock">إغلاق الحوض للصيانة</button></div>`+
+    S.bookings.filter(b=>['ok','absent'].includes(b.status)&&b.end>now-3*DAY).sort((a,b)=>a.start-b.start).map(b=>`<div class="item row sp"><span><b>${esc(b.name)}</b> ${b.status==='absent'?'<span class="pill">لم يحضر</span>':''}<br><span class="dim">${esc(dayName(b.start))}، ${range(b.start,b.end)}</span></span><span class="row">${b.status==='absent'?`<button class="b g s" data-act="st" data-v="ok" data-id="${esc(b.id)}">تراجع</button>`:b.fid&&b.start<=now?`<button class="b g s" data-act="st" data-v="absent" data-id="${esc(b.id)}">لم يحضر</button>`:`<button class="b g s" data-act="st" data-v="cancel" data-id="${esc(b.id)}">إلغاء</button>`}</span></div>`).join(''),
+  far:()=>`<div class="row" style="margin-block:12px"><button class="b s" data-act="afar">إضافة فلاح</button><span class="dim">لمن لا يملك هاتفا ذكيا</span></div>`+
+    S.farmers.filter(f=>f.status!=='wait').map(f=>`<div class="item row sp"><span><b>${esc(f.name)}</b> ${f.status==='off'?'<span class="pill">موقوف</span>':''}<br><span class="dim">${phone(f.id)} ${esc(f.place)}${f.area?'، '+esc(f.area)+' هكتار':''}</span></span><span class="row"><button class="b g s" data-act="pin" data-id="${esc(f.id)}">رمز جديد</button><button class="b g s" data-act="${f.status==='off'?'fon':'foff'}" data-id="${esc(f.id)}">${f.status==='off'?'تفعيل':'توقيف'}</button></span></div>`).join(''),
+  set:()=>{const n=(k,l,h='')=>`<div><label for="c_${k}">${l}</label><input id="c_${k}" name="${k}" inputmode="numeric" value="${esc(c[k])}">${h?`<span class="dim">${h}</span>`:''}</div>`;
+    return`<form data-form="saveCfg"><label for="c_name">اسم الحوض</label><input id="c_name" name="name" value="${esc(c.name)}" maxlength="40"><label for="c_notice">إعلان يظهر للجميع</label><input id="c_notice" name="notice" value="${esc(c.notice)}" maxlength="200">
+<div class="two">${n('open','يفتح على الساعة','من 0 إلى 23')}${n('close','يغلق على الساعة','24 تعني منتصف الليل')}${n('maxH','أقصى ساعات للدور')}${n('ahead','أيام الحجز المسبق')}${n('maxUp','أقصى أدوار قادمة للفلاح','0 بدون حد')}${n('monthMax','الحصة الشهرية بالساعات','0 بدون حد')}${n('contestH','مهلة طلب الأولوية بالساعات','قبل بداية الدور')}<div><label for="c_step">دقة الوقت</label><select id="c_step" name="step"><option value="30">نصف ساعة</option><option value="60" ${c.step===60?'selected':''}>ساعة كاملة</option></select></div></div>
+<label><input type="checkbox" id="c_approve" name="approve" ${c.approve?'checked':''}>أوافق على كل فلاح جديد قبل أول حجز</label><p class="err"></p><button class="b f">حفظ الإعدادات</button></form>
+<form data-form="adminCode" style="margin-top:26px"><h3>تغيير رمز المشرف</h3><label for="ncode">الرمز الجديد</label><input id="ncode" name="code" type="password" autocomplete="off" required><p class="err"></p><button class="b g f">تغيير الرمز</button></form><section><button class="b g f" data-act="alogout">خروج المشرف</button></section>`}};
+  return`<div class="w"><section><h2>لوحة المشرف</h2></section><div class="tabs">${Object.entries(T).map(([k,l])=>`<button data-act="tab" data-k="${k}" aria-pressed="${k===tab}">${l}</button>`).join('')}</div>${body[tab]()}</div>`;
+}
+
+/* ---------- النوافذ ---------- */
+const dlg=$('#dlg');let bk=null,after=null;
+function open_(title,html){dlg.innerHTML=`<div class="row sp"><h2 id="dt">${esc(title)}</h2><button class="x" data-act="close" aria-label="إغلاق">×</button></div>${html}`;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+function close_(){if(dlg.open)dlg.close()}
+dlg.addEventListener('close',()=>{bk=null;render()});
+function ask(title,text,yes,fn){open_(title,`<p style="margin-block:12px 18px">${esc(text)}</p><p class="err"></p><button class="b f" id="ay">${esc(yes)}</button><button class="b g f" style="margin-top:8px" data-act="close">رجوع</button>`);
+  $('#ay').onclick=async e=>{e.target.disabled=true;const r=await fn();if(r&&!r.ok){e.target.disabled=false;$('#dlg .err').textContent=r.msg}else{close_();render()}}}
+function auth(mode='login'){
+  const reg=mode==='register';
+  open_(reg?'تسجيل فلاح جديد':'دخول الفلاح',`<form data-form="${mode}">${reg?'<label for="r_name">الاسم الكامل</label><input id="r_name" name="name" autocomplete="name" required maxlength="40">':''}
+<label for="r_phone">رقم الهاتف</label><input id="r_phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required placeholder="0612345678">
+<label for="r_pin">${reg?'اختر رمزا سريا من 4 أرقام':'الرمز السري (4 أرقام)'}</label><input id="r_pin" name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" dir="ltr" required>
+${reg?'<div class="two"><div><label for="r_place">الدوار أو القطعة</label><input id="r_place" name="place" maxlength="40"></div><div><label for="r_area">المساحة بالهكتار (اختياري)</label><input id="r_area" name="area" inputmode="decimal" maxlength="10"></div></div><p class="dim" style="margin-top:10px">يرى الجميع اسمك ودوارك وساعات سقيك. رقم هاتفك يراه المشرف فقط.</p>':''}
+<p class="err"></p><button class="b f">${reg?'تسجيل':'دخول'}</button></form><button class="b g f" style="margin-top:8px" data-act="${reg?'tologin':'toreg'}">${reg?'لدي حساب، دخول':'فلاح جديد؟ سجّل هنا'}</button>`);
+}
+function bookForm(s,len,mode='me'){
+  const t=dayOf(nowM());if(s==null){const g=gaps(day,soon());s=g.length?g[0][0]:null;
+    if(s==null){const a=alternatives(day+S.cfg.open*60,60)[0];s=a??t+DAY+S.cfg.open*60}}
+  s=Math.max(s,span(dayOf(s))[0]);
+  bk={mode,d:dayOf(s),s,len:len||Math.min(120,S.cfg.maxH*60),fid:''};drawBook();
+}
+function drawBook(msg=''){
+  const t=dayOf(nowM()),adm=bk.mode!=='me',maxLen=(adm?24:S.cfg.maxH)*60,step=S.cfg.step;
+  const starts=[];for(let m=span(bk.d)[0];m<span(bk.d)[1];m+=step)if(m>=soon()-(adm?DAY:0))starts.push(m);
+  if(!starts.includes(bk.s))bk.s=starts.find(m=>m>=bk.s)??starts[0]??bk.s;
+  bk.len=Math.min(maxLen,Math.max(step,bk.len));const e=bk.s+bk.len,win=inWindow(S.cfg,bk.s,e),hit=clash(S.bookings,bk.s,e),ok=starts.length&&win&&!hit.length;
+  const alts=ok||adm?[]:alternatives(bk.s,bk.len);let pr='';
+  if(hit.length&&!adm&&win){const other=hit.every(b=>b.fid&&b.fid!==S.me.id),m=monthOf(bk.s),ids=hit.map(b=>b.id),mine=minutesIn(S.bookings,S.me.id,m);
+    if(other){const can=hit.every(b=>mine<minutesIn(S.bookings,b.fid,m,ids)),time=Math.min(bk.s,...hit.map(b=>b.start))-nowM()>=S.cfg.contestH*60;
+      pr=`<div class="box"><b>من له الأولوية؟</b><p>ساعاتك هذا الشهر: ${hrs(mine)}</p>${hit.map(b=>`<p>${esc(b.name)}، بدون هذا الدور: ${hrs(minutesIn(S.bookings,b.fid,m,ids))}</p>`).join('')}${can&&time?'<p>أنت أقل استفادة. يمكنك طلب هذا الوقت، والمشرف يقرر.</p><button class="b s" style="margin-top:8px" data-act="contest">أطلب الأولوية</button>':can?`<p>أنت أقل استفادة، لكن فات أجل الطلب (${S.cfg.contestH} ساعة قبل البداية).</p>`:'<p>الأولوية تبقى لصاحب الدور.</p>'}</div>`}}
+  open_({me:'احجز دورك',admin:'حجز لفلاح',block:'إغلاق الحوض'}[bk.mode],`
+${bk.mode==='admin'?`<label for="b_f">الفلاح</label><select id="b_f"><option value="">اختر الفلاح</option>${S.farmers.filter(f=>f.status==='ok').map(f=>`<option value="${esc(f.id)}" ${f.id===bk.fid?'selected':''}>${esc(f.name)}</option>`).join('')}</select>`:bk.mode==='block'?`<label for="b_l">السبب</label><input id="b_l" value="${esc(bk.label||'صيانة الحوض')}" maxlength="40">`:''}
+<div class="two"><div><label for="b_d">اليوم</label><select id="b_d">${Array.from({length:S.cfg.ahead+1},(_,i)=>t+i*DAY).map(d=>`<option value="${d}" ${d===bk.d?'selected':''}>${esc(dayName(d))}${freeMin(d)?'':' (ممتلئ)'}</option>`).join('')}</select></div>
+<div><label for="b_s">ساعة البداية</label><select id="b_s">${starts.map(m=>`<option value="${m}" ${m===bk.s?'selected':''}>${hm(m)}${clash(S.bookings,m,m+step).length?' (محجوز)':''}</option>`).join('')||'<option>انتهى اليوم</option>'}</select></div></div>
+<label>كم من الوقت تحتاج؟</label><div class="step"><button data-act="len" data-k="1" aria-label="زيادة">+</button><output>${hrs(bk.len)}</output><button data-act="len" data-k="-1" aria-label="نقصان">−</button></div>
+<div class="box ${ok?'':'hot'}" role="status"><b>${ok?'الوقت متاح: ':!starts.length?'انتهى وقت السقي لهذا اليوم':!win?'يتجاوز ساعة إغلاق الحوض ('+S.cfg.close+':00)':'محجوز: '}</b>${ok?esc(dayName(bk.s))+' '+range(bk.s,e):win&&starts.length?hit.map(b=>esc(b.name)+' '+range(b.start,b.end)).join('، '):''}</div>
+<p class="err">${esc(msg)}</p>
+${alts.length?`<h3>أوقات فارغة قريبة</h3>${alts.map(a=>`<button class="alt" data-act="alt" data-s="${a}"><b>${esc(dayName(a))}</b><span>${range(a,a+bk.len)}</span></button>`).join('')}`:!ok&&!adm?'<p>لا يوجد وقت فارغ بهذه المدة. جرّب مدة أقصر.</p>':''}${pr}
+${ok||adm?`<button class="b f" data-act="confirm" ${starts.length?'':'disabled'}>${adm?(hit.length?'تأكيد وتحويل الأدوار المتعارضة':'تأكيد'):'تأكيد الحجز'}</button>`:''}`);
+}
+const need=fn=>{if(S.me)fn();else{after=fn;auth()}};
+
+/* ---------- الأحداث ---------- */
+const run=async(btn,a,data,okMsg)=>{btn.disabled=true;const r=await call(a,data);btn.disabled=false;if(r.ok)okMsg&&toast(okMsg);else toast(r.msg);if(!dlg.open)render();return r};
+const act={
+  close:close_,account(){S.me?go('mine'):(after=null,auth())},toreg:()=>auth('register'),tologin:()=>auth('login'),
+  day(b){day=+b.dataset.d;render()},mon(b){month+=+b.dataset.k;render()},tab(b){tab=b.dataset.k;render()},
+  book(b){const s=b.dataset.s?+b.dataset.s:null,l=+b.dataset.l||0;let len=l;if(s!=null&&!l){const g=gaps(dayOf(s),s)[0];if(g&&g[0]===s)len=Math.min(120,g[1]-s)}need(()=>bookForm(s,len))},
+  len(b){bk.len+=b.dataset.k*S.cfg.step;drawBook()},alt(b){bk.s=+b.dataset.s;bk.d=dayOf(bk.s);drawBook()},
+  async confirm(b){const q={start:bk.s,end:bk.s+bk.len};
+    if(bk.mode==='me'){const r=await run(b,'book',q,'تم الحجز: '+dayName(bk.s)+' '+range(bk.s,bk.s+bk.len));if(r.ok){day=bk.d;close_()}else drawBook(r.code==='taken'?'سبقك فلاح آخر إلى هذا الوقت قبل لحظات.':r.msg);return}
+    if(bk.mode==='admin'&&!bk.fid)return drawBook('اختر الفلاح.');
+    const r=await run(b,'adminBook',{...q,fid:bk.mode==='admin'?bk.fid:'',label:bk.label,force:clash(S.bookings,q.start,q.end).length>0},'تم الحفظ');r.ok?close_():drawBook(r.msg)},
+  async contest(b){const r=await run(b,'contest',{start:bk.s,end:bk.s+bk.len},'أُرسل طلبك إلى المشرف');r.ok?(close_(),go('mine')):drawBook(r.msg)},
+  turn(b){const x=S.bookings.find(o=>o.id===b.dataset.id);if(!x)return;const now=nowM(),mine=S.me&&x.fid===S.me.id;
+    open_(x.name,`<p style="margin-block:10px">${esc(dayName(x.start))}، ${range(x.start,x.end)} (${hrs(x.end-x.start)})</p>${x.fid?`<p class="dim">مجموع ${monthName(monthOf(x.start))}: ${hrs(minutesIn(S.bookings,x.fid,monthOf(x.start)))}</p>`:''}
+${x.start<=now||!x.fid?'':mine?`<button class="b f" style="margin-top:16px" data-act="cancel" data-id="${esc(x.id)}">إلغاء دوري</button>`:`<button class="b f" style="margin-top:16px" data-act="book" data-s="${x.start}" data-l="${Math.min(x.end-x.start,S.cfg.maxH*60)}">أحتاج هذا الوقت</button><p class="dim" style="margin-top:8px">سترى أوقاتا بديلة، ومن له الأولوية بينكما.</p>`}`)},
+  cancel(b){const id=b.dataset.id;ask('إلغاء الدور','سيصبح الوقت متاحا لباقي الفلاحين.','نعم، ألغ الدور',()=>call('cancel',{id}))},
+  uncontest(b){run(b,'uncontest',{id:b.dataset.id},'سُحب الطلب')},
+  logout(){token=null;store.set('saqi-token',null);S.me=null;render()},alogout(){adm=null;store.set('saqi-adm',null);refresh(true)},
+  yes(b){const id=b.dataset.id;ask('تحويل الدور','سيفقد صاحب الدور الحالي وقته، ويظهر له تنبيه مع أوقات بديلة عند فتح التطبيق.','نعم، حوّل الدور',()=>call('decide',{id,yes:true}))},
+  nope(b){run(b,'decide',{id:b.dataset.id,yes:false},'رُفض الطلب')},
+  st(b){const d={id:b.dataset.id,status:b.dataset.v};d.status==='cancel'?ask('إلغاء الدور','سيصبح الوقت متاحا لباقي الفلاحين.','نعم، ألغ الدور',()=>call('adminStatus',d)):run(b,'adminStatus',d,'تم')},
+  fon(b){run(b,'farmerStatus',{id:b.dataset.id,status:'ok'},'تم التفعيل')},
+  foff(b){const id=b.dataset.id;ask('توقيف الفلاح','لن يستطيع الحجز حتى تعيد تفعيله. أدواره المحجوزة تبقى كما هي.','نعم، أوقفه',()=>call('farmerStatus',{id,status:'off'}))},
+  abook(){bookForm(null,0,'admin')},ablock(){bookForm(null,0,'block')},
+  afar(){open_('إضافة فلاح','<form data-form="adminFarmer"><label for="n_n">الاسم الكامل</label><input id="n_n" name="name" required maxlength="40"><label for="n_p">الهاتف (اختياري)</label><input id="n_p" name="phone" type="tel" dir="ltr"><label for="n_l">الدوار أو القطعة</label><input id="n_l" name="place" maxlength="40"><label for="n_c">رمز سري من 4 أرقام (اختياري)</label><input id="n_c" name="pin" inputmode="numeric" maxlength="4" dir="ltr"><p class="err"></p><button class="b f">إضافة</button></form>')},
+  pin(b){open_('رمز سري جديد','<form data-form="farmerPin" data-id="'+esc(b.dataset.id)+'"><label for="n_c">4 أرقام، ثم أخبر بها الفلاح</label><input id="n_c" name="pin" inputmode="numeric" maxlength="4" dir="ltr" required><p class="err"></p><button class="b f">حفظ</button></form>')},
+  async copy(){try{await navigator.clipboard.writeText(plan());toast('نُسخ البرنامج')}catch{toast('تعذر النسخ في هذا المتصفح')}}
+};
+function go(v){view=v;try{history.replaceState(null,'','#'+v)}catch{}render();scrollTo(0,0)}
+document.addEventListener('click',e=>{const n=e.target.closest('[data-go]');if(n)return go(n.dataset.go);const b=e.target.closest('[data-act]');if(b&&S)act[b.dataset.act](b)});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='whoSel'){who=t.value;render()}
+  if(t.id==='b_d'){const k=bk.s-bk.d;bk.d=+t.value;bk.s=bk.d+k;drawBook()}
+  if(t.id==='b_s'){bk.s=+t.value;drawBook()}
+  if(t.id==='b_f')bk.fid=t.value;if(t.id==='b_l')bk.label=t.value});
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,a=f.dataset.form,btn=f.querySelector('.b'),v=Object.fromEntries(new FormData(f));
+  btn.disabled=true;const r=await call(a,a==='saveCfg'?{cfg:v}:f.dataset.id?{...v,id:f.dataset.id}:v);btn.disabled=false;
+  if(!r.ok){f.querySelector('.err').textContent=r.msg;return}
+  if(a==='login'||a==='register'){const go2=after;after=null;close_();render();toast('مرحبا '+S.me.name);if(go2&&S.me.status==='ok')go2();return}
+  if(dlg.open)close_();toast(a==='adminLogin'||a==='adminSetup'?'مرحبا بالمشرف':'تم الحفظ');render()});
+/* تحديث تلقائي كل دقيقة، بدون مسح ما يكتبه المستخدم */
+async function refresh(force){
+  const r=await call('state'),k=JSON.stringify([S&&S.bookings,S&&S.contests,S&&S.farmers,S&&S.cfg,Math.floor(nowM()/(S?S.cfg.step:30))]);
+  const typing=/INPUT|SELECT/.test(document.activeElement?.tagName||'')||(view==='admin'&&(!S?.admin||tab==='set'));
+  if(!r.ok&&!S)$('#main').innerHTML='<div class="w"><section><p class="box hot">تعذر الاتصال بالخادم. تحقق من الإنترنت.</p><button class="b f" onclick="location.reload()">إعادة المحاولة</button></section></div>';
+  else if(!r.ok&&force)toast('بدون اتصال: آخر برنامج محفوظ');
+  if(force||(k!==last&&!dlg.open&&!typing))render();last=k;
+}
+if(!DEMO)try{S=JSON.parse(store.get('saqi-last'));if(S){S.admin=false;render()}}catch{S=null}
+refresh(true);setInterval(()=>document.visibilityState==='visible'&&refresh(),60000);
+document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'&&refresh());
+}
+</script></body></html>
